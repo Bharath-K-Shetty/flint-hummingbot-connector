@@ -108,7 +108,7 @@ def config_card():
     src = Path("demo/conf_pmm_binance.yml").read_text().splitlines()
     keep = [ln for ln in src if ln.startswith(("strategy:", "exchange:", "market:", "bid_spread:", "ask_spread:",
                                                "order_amount:", "order_refresh_time:", "order_optimization_enabled"))]
-    return card("1  An existing Hummingbot strategy, as a maker runs it on Binance today",
+    return card("1  An existing Hummingbot strategy config, e.g. for Binance",
                 Text("$ cat demo/conf_pmm_binance.yml", style="grey50"), "",
                 Syntax("\n".join(keep), "yaml", theme="monokai", background_color="default"),
                 Text(""), Text("   ... 40 more stock pure_market_making settings", style="grey50"))
@@ -149,14 +149,11 @@ def xemm_card():
 
 def end_card(findings):
     t = Text()
-    t.append("Verified with Hummingbot's stock strategies, unmodified:\n", style="bold")
+    t.append("Ran with Hummingbot's stock strategies, unmodified, on Flint's live book:\n", style="bold")
     for f in findings:
         t.append(f"  · {f}\n")
-    t.append("\nWhat Flint can't see yet, found while building it:\n", style="bold")
-    t.append("  · maker fill events carry no order id (connector recovers it from the decoded tx)\n")
-    t.append("  · some Flint books have an empty side 10-20% of the time; stock strategies skip those ticks\n")
-    t.append("  · Avellaneda never starts: Flint has too few public trades for its intensity model\n")
-    t.append("\nNot yet done: real orders. That needs a Flint maker account (devnet).\n", style="yellow")
+    t.append("\nSimulated maker account and labelled synthetic takers; nothing sent on-chain.\n", style="grey50")
+    t.append("Next: real orders on a Flint devnet maker account.\n", style="yellow")
     t.append(f"\n{REPO}", style="bold")
     return card("Hummingbot -> Flint connector", t)
 
@@ -192,10 +189,13 @@ async def main(out: Path, seconds: float):
     fps = 4
     with tempfile.TemporaryDirectory() as tmp:
         rec = Recorder(Path(tmp), fps)
+        teaser = flint_tui.StrategyView(flint_tui.load_pmm_config("demo/conf_pmm_flint.yml"), depth=5,
+                                        synthetic_taker=3)
+        await capture_view(rec, teaser, 9, sample_every=0.75)  # ~3 s of footage, 3x speed
         rec.add(card("Bring your existing Hummingbot strategy to Flint, on day one",
                      Text("A Hummingbot connector for Flint, the Solana DEX that merges private makers' "
                           "quotes into one order book."),
-                     footer=REPO), seconds=3.5)
+                     footer=REPO), seconds=3)
         rec.add(config_card(), seconds=5)
         rec.add(diff_card(), seconds=5)
         rec.add(run_card(), seconds=5)
