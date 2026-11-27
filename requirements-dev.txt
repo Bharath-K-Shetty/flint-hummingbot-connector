@@ -1,0 +1,8 @@
+hummingbot==20261118
+grpcio-tools==1.71.0   # matches the protobuf 5.29.x runtime Hummingbot pins
+pytest
+pytest-asyncio
+flake8
+pillow                 # scripts/make_video.py
+# Trading (not needed for market data, tests or paper mode):
+#   flint-api-client[quic]  -- Flint's Python SDK, from Flint's maker package index

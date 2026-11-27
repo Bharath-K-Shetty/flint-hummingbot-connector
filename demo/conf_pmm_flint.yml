@@ -1,0 +1,51 @@
+########################################################
+###       Pure market making strategy config         ###
+########################################################
+# An existing Hummingbot strategy, moved to Flint: only exchange and market changed.
+
+template_version: 24
+strategy: pure_market_making
+exchange: flint
+market: USDT-USDC
+bid_spread: 0.0
+ask_spread: 0.0
+minimum_spread: -100.0
+order_refresh_time: 10.0
+max_order_age: 1800.0
+order_refresh_tolerance_pct: 0.0
+order_amount: 100.0
+price_ceiling: -1.0
+price_floor: -1.0
+moving_price_band_enabled: false
+price_ceiling_pct: 1.0
+price_floor_pct: -1.0
+price_band_refresh_time: 86400.0
+ping_pong_enabled: false
+inventory_skew_enabled: false
+inventory_target_base_pct: 50.0
+inventory_range_multiplier: 1.0
+inventory_price: 1.0
+order_levels: 1
+order_level_amount: 0.0
+order_level_spread: 1.0
+filled_order_delay: 10.0
+hanging_orders_enabled: false
+hanging_orders_cancel_pct: 10.0
+order_optimization_enabled: true   # with 0 spread: quote one tick inside the best bid/ask
+ask_order_optimization_depth: 0.0
+bid_order_optimization_depth: 0.0
+add_transaction_costs: false
+price_source: current_market
+price_type: mid_price
+price_source_exchange:
+price_source_market:
+price_source_custom_api:
+custom_api_update_interval: 5.0
+take_if_crossed:
+order_override:
+split_order_levels_enabled: false
+bid_order_level_spreads:
+ask_order_level_spreads:
+bid_order_level_amounts:
+ask_order_level_amounts:
+should_wait_order_cancel_confirmation: true

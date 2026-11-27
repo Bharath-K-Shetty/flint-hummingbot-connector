@@ -1,0 +1,5 @@
+[flake8]
+max-line-length = 120
+exclude = .venv,connector/flint/proto
+# scripts set GRPC_DNS_RESOLVER before importing anything that loads gRPC
+per-file-ignores = scripts/*:E402
