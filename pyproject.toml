@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flint-hummingbot"
+version = "0.1.0"
+description = "Hummingbot connector for Flint (Solana DEX), with a terminal demo of stock strategies on Flint's live book"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "hummingbot==20261118",
+    "rich",
+    "pyyaml",
+]
+
+[project.urls]
+Repository = "https://github.com/Bharath-K-Shetty/flint-hummingbot-connector"
+
+[project.scripts]
+flint-hummingbot = "flint_tui:cli_main"
+
+[tool.setuptools]
+# The connector installs into Hummingbot's own exchange package, where Hummingbot
+# discovers connectors, so no link script is needed after `pip install`.
+packages = ["hummingbot.connector.exchange.flint", "hummingbot.connector.exchange.flint.proto"]
+py-modules = ["flint_tui", "flint_sim", "flint_banner", "flint_theme", "verify_strategies"]
+
+[tool.setuptools.package-dir]
+"hummingbot.connector.exchange.flint" = "connector/flint"
+"hummingbot.connector.exchange.flint.proto" = "connector/flint/proto"
+"" = "scripts"

@@ -1,0 +1,2 @@
+[console_scripts]
+flint-hummingbot = flint_tui:cli_main

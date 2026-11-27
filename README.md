@@ -10,6 +10,17 @@ A [Hummingbot](https://hummingbot.org) spot connector for [Flint](https://flint.
 + market: USDT-USDC
 ```
 
+## Install
+
+Python 3.12 on macOS or Linux. One command, then run it by name:
+
+```bash
+uv tool install git+https://github.com/Bharath-K-Shetty/flint-hummingbot-connector
+flint-hummingbot
+```
+
+(`pipx install git+https://github.com/Bharath-K-Shetty/flint-hummingbot-connector` works too.) This installs Hummingbot with the Flint connector inside it, so Hummingbot's own app finds `flint` with no extra step. The demo needs no Flint account; trading for real does (see below).
+
 ![Demo](media/flint_hummingbot_demo.png)
 
 Demo video: [`media/flint_hummingbot_demo.mp4`](media/flint_hummingbot_demo.mp4), one continuous terminal session rendered by `scripts/make_video.py` from the live views, running against Flint mainnet.
@@ -76,7 +87,7 @@ scripts/                                 install, proto regeneration, live demos
 NOTES.md                                 findings about Flint's API from building this
 ```
 
-## Run it
+## Develop
 
 ```bash
 uv venv --python 3.12 .venv

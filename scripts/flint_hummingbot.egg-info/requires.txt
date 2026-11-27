@@ -1,0 +1,3 @@
+hummingbot==20261118
+rich
+pyyaml

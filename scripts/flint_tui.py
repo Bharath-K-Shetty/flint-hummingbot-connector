@@ -816,9 +816,12 @@ def launcher():
         markets, latency = asyncio.run(probe())
     except Exception as e:  # show the screen anyway, with the error in the status line
         error = type(e).__name__
-    config = str(Path(__file__).resolve().parent.parent / "demo" / "conf_pmm_flint.yml")
+    config = Path(__file__).resolve().parent.parent / "demo" / "conf_pmm_flint.yml"
+    # From a git checkout, run the repo's stock config file; when installed as a tool, the same
+    # settings are built in (PMM_DEFAULTS mirrors demo/conf_pmm_flint.yml).
+    pmm = ["--config", str(config)] if config.exists() else []
     synthetic = [] if os.environ.get("FLINT_REAL_FLOW_ONLY") else ["--synthetic-taker", "15"]
-    choices = {"1": ["--config", config] + synthetic, "2": ["--view", "xemm"] + synthetic, "3": ["--view", "books"]}
+    choices = {"1": pmm + synthetic, "2": ["--view", "xemm"] + synthetic, "3": ["--view", "books"]}
     while True:
         console.clear()
         console.print(themed(splash(markets, latency, error, show_prompt=False)), end="")
@@ -841,7 +844,8 @@ def launcher():
         console.print(Text.assemble(("  ", ""), (REPO_URL, f"bold {CREAM}")))
 
 
-if __name__ == "__main__":
+def cli_main():
+    """Entry point for the `flint-hummingbot` command."""
     import sys
 
     logging.basicConfig(level=logging.CRITICAL)  # keep connector logs off the screen
@@ -849,3 +853,7 @@ if __name__ == "__main__":
         launcher()
     else:
         run_args(sys.argv[1:])
+
+
+if __name__ == "__main__":
+    cli_main()
