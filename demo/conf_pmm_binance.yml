@@ -1,7 +1,7 @@
 ########################################################
 ###       Pure market making strategy config         ###
 ########################################################
-# An existing Hummingbot strategy, as a maker would run it today on Binance.
+# Stock Hummingbot pure_market_making config.
 
 template_version: 24
 strategy: pure_market_making

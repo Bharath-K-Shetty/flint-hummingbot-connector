@@ -1,7 +1,7 @@
 ########################################################
 ###       Pure market making strategy config         ###
 ########################################################
-# An existing Hummingbot strategy, moved to Flint, in Hummingbot paper mode (no Flint maker account needed).
+# Stock Hummingbot pure_market_making config.
 
 template_version: 24
 strategy: pure_market_making

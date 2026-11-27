@@ -1,7 +1,7 @@
 ########################################################
 ###       Pure market making strategy config         ###
 ########################################################
-# An existing Hummingbot strategy, moved to Flint: only exchange and market changed.
+# Stock Hummingbot pure_market_making config.
 
 template_version: 24
 strategy: pure_market_making

@@ -12,7 +12,7 @@ A [Hummingbot](https://hummingbot.org) spot connector for [Flint](https://flint.
 
 ![Demo](media/flint_hummingbot_demo.png)
 
-Demo video: [`media/flint_hummingbot_demo.mp4`](media/flint_hummingbot_demo.mp4), rendered by `scripts/make_video.py` from the live views below.
+Demo video: [`media/flint_hummingbot_demo.mp4`](media/flint_hummingbot_demo.mp4), one continuous terminal session rendered by `scripts/make_video.py` from the live views, running against Flint mainnet.
 
 ## Hummingbot's stock strategies on Flint
 
@@ -85,7 +85,8 @@ scripts/install_into_hummingbot.sh .venv/bin/python
 
 .venv/bin/python -m pytest tests -q                          # offline tests
 FLINT_LIVE=1 .venv/bin/python -m pytest tests/test_live.py   # read-only mainnet checks
-.venv/bin/python scripts/flint_tui.py                        # stock PMM -> this connector -> simulated Flint account, live book
+.venv/bin/python scripts/flint_tui.py                        # start screen: pick market making, make + hedge, or books
+.venv/bin/python scripts/flint_tui.py --config demo/conf_pmm_flint.yml   # stock PMM -> this connector -> live Flint book
 .venv/bin/python scripts/flint_tui.py --synthetic-taker 15   # same, plus a labelled synthetic taker to exercise fills
 .venv/bin/python scripts/flint_tui.py --view books           # several Flint books, spreads, empty-book time, trades
 .venv/bin/python scripts/watch_flint.py                      # live top of book, plain output

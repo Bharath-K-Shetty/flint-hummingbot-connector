@@ -45,8 +45,17 @@ from hummingbot.core.event.events import MarketEvent, OrderBookEvent, TradeType
 from hummingbot.strategy.market_trading_pair_tuple import MarketTradingPairTuple
 from hummingbot.strategy.pure_market_making import PureMarketMakingStrategy
 
-BID, ASK, DIM, WARN = "green", "red", "grey50", "yellow"
+from flint_theme import ASH, ASK, BID, CREAM, DIM, HEAD, INK, WARN  # noqa: E402
 SAMPLE_SECONDS = 0.1
+
+
+def themed(renderable):
+    """Paint Flint's background behind a whole screen."""
+    from rich.align import Align
+    from rich.console import Console as _C
+    from rich.padding import Padding
+    h = _C().size.height
+    return Align(Padding(renderable, (1, 2)), vertical="top", height=h, style=f"{CREAM} on {INK}")
 
 
 def fmt_size(x: float) -> str:
@@ -360,7 +369,7 @@ class StrategyView:
         t.add_column(style=DIM, width=13)
         t.add_column()
 
-        t.add_row(Text("strategy", style="bold white"), Text("pure_market_making", style="bold"))
+        t.add_row(Text("strategy", style=HEAD), Text("pure_market_making", style="bold"))
         t.add_row("", Text("Hummingbot's stock strategy, unmodified", style=DIM))
         c = self.cfg
         if c["order_optimization_enabled"] and not c["bid_spread"] and not c["ask_spread"]:
@@ -388,7 +397,7 @@ class StrategyView:
             t.add_row("p&l", p)
 
         t.add_row("", "")
-        t.add_row(Text("connector", style="bold white"), Text("what this code sent to Flint", style=DIM))
+        t.add_row(Text("connector", style=HEAD), Text("what this code sent to Flint", style=DIM))
         txs = [x for x in st.transactions if x.ops]
         n_ops = sum(len(x.ops) for x in txs)
         tx = Text(f"{len(txs)} for {n_ops} order ops")
@@ -411,7 +420,7 @@ class StrategyView:
         t.add_row("expired", f"{ex.expired_order_count}")
 
         t.add_row("", "")
-        t.add_row(Text("flint's book", style="bold white"), "")
+        t.add_row(Text("flint's book", style=HEAD), "")
         bs = self.book_stats
         e = Text(f"{bs.empty_pct:.1f}% of the time", style=WARN if bs.empty_pct >= 1 else "")
         e.append(f"  ({bs.episodes}× a side went empty)", style=DIM)
@@ -491,12 +500,12 @@ async def run_books(pairs: List[str], depth: int):
         await wait_ready(lambda: exchange.order_book_tracker.ready, console, ", ".join(pairs))
         view = View(exchange, pairs, depth)
         view.attach_trade_listeners()
-        with Live(view.render(), console=console, screen=True, refresh_per_second=4) as live:
+        with Live(themed(view.render()), console=console, screen=True, refresh_per_second=4) as live:
             last_draw = 0.0
             while True:
                 view.sample()
                 if time.time() - last_draw >= 0.25:
-                    live.update(view.render())
+                    live.update(themed(view.render()))
                     last_draw = time.time()
                 await asyncio.sleep(SAMPLE_SECONDS)
     finally:
@@ -507,18 +516,19 @@ async def run_strategy(cfg: dict, depth: int, synthetic_taker: float):
     console = Console()
     pair = cfg["market"]
     view = StrategyView(cfg, depth, synthetic_taker)
+    SESSION.append(view)
     await view.prepare()
     with view.clock:
         clock_task = asyncio.ensure_future(view.clock.run())
         try:
             await wait_ready(lambda: view.exchange.ready, console, pair)
             view.attach()
-            with Live(view.render(), console=console, screen=True, refresh_per_second=4) as live:
+            with Live(themed(view.render()), console=console, screen=True, refresh_per_second=4) as live:
                 last_draw = 0.0
                 while True:
                     view.step()
                     if time.time() - last_draw >= 0.25:
-                        live.update(view.render())
+                        live.update(themed(view.render()))
                         last_draw = time.time()
                     await asyncio.sleep(SAMPLE_SECONDS)
         finally:
@@ -626,7 +636,7 @@ class XemmView:
         t = Table.grid(padding=(0, 2))
         t.add_column(style=DIM, width=13, no_wrap=True)
         t.add_column()
-        t.add_row(Text("strategy", style="bold white"), Text("cross_exchange_market_making", style="bold"))
+        t.add_row(Text("strategy", style=HEAD), Text("cross_exchange_market_making", style="bold"))
         t.add_row("", Text("Hummingbot's stock strategy, unmodified", style=DIM))
         t.add_row("settings", f"make on flint, hedge on {self.taker_name} · min profit {self.min_profitability}%")
         t.add_row("running", f"{up // 60:02d}:{up % 60:02d}")
@@ -645,13 +655,13 @@ class XemmView:
                                     style=BID if pnl > 0 else ASK if pnl < 0 else ""))
         t.add_row("", "")
         counts = ex.fill_attribution_counts
-        t.add_row(Text("connector", style="bold white"), "")
+        t.add_row(Text("connector", style=HEAD), "")
         txs = [x for x in st.transactions if x.ops]
         t.add_row("transactions", f"{len(txs)} for {sum(len(x.ops) for x in txs)} order ops")
         t.add_row("fills matched", f"decoded tx {counts['decoded']} · price {counts['price_match']} · "
                                    f"unmatched {counts['unattributed']}")
         t.add_row("", "")
-        t.add_row(Text("flint's book", style="bold white"), "")
+        t.add_row(Text("flint's book", style=HEAD), "")
         bs = self.book_stats
         t.add_row("empty side", Text(f"{bs.empty_pct:.1f}% of the time ({bs.episodes}×)",
                                      style=WARN if bs.empty_pct >= 1 else ""))
@@ -704,26 +714,52 @@ async def run_xemm(pair: str, taker: str, amount: Decimal, min_profitability: De
                    synthetic_taker: float):
     console = Console()
     view = XemmView(pair, taker, amount, min_profitability, depth, synthetic_taker)
+    SESSION.append(view)
     await view.prepare()
     with view.clock:
         clock_task = asyncio.ensure_future(view.clock.run())
         try:
             await wait_ready(lambda: view.ready, console, f"{pair} on flint and {taker}")
             view.attach()
-            with Live(view.render(), console=console, screen=True, refresh_per_second=4) as live:
+            with Live(themed(view.render()), console=console, screen=True, refresh_per_second=4) as live:
                 last_draw = 0.0
                 while True:
                     view.step()
                     if time.time() - last_draw >= 0.25:
-                        live.update(view.render())
+                        live.update(themed(view.render()))
                         last_draw = time.time()
                     await asyncio.sleep(SAMPLE_SECONDS)
         finally:
             clock_task.cancel()
 
 
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.CRITICAL)  # keep connector logs off the screen
+SESSION: list = []  # views run in this process, for the summary printed on quit
+REPO_URL = "github.com/Bharath-K-Shetty/flint-hummingbot-connector"
+
+
+def session_summary() -> List[Text]:
+    """One line per view run: what the connector did, for the shell after quitting."""
+    lines = []
+    for view in SESSION:
+        if isinstance(view, StrategyView):
+            c = view.exchange.fill_attribution_counts
+            txs = [x for x in view.state.transactions if x.ops]
+            ok = all(view.exchange.get_balance(a) == view.state.balances[a] for a in (view.base, view.quote))
+            lines.append(Text.assemble(
+                ("  market making  ", HEAD), (f"{view.pair}  ", CREAM),
+                (f"{len(txs)} txs · {len(view.state.fills)} fills, {c['decoded']} matched by decoded tx · ", ASH),
+                ("balances reconcile ✓" if ok else "balances differ ✗", BID if ok else ASK)))
+        elif isinstance(view, XemmView):
+            net = (view.exchange.get_balance(view.base) - view.start_flint[view.base]) + \
+                  (view.taker.get_balance(view.base) - view.start_taker[view.base])
+            lines.append(Text.assemble(
+                ("  make + hedge   ", HEAD), (f"{view.pair}  ", CREAM),
+                (f"{len(view.state.fills)} Flint fills · {len(view.hedges)} hedged on {view.taker_name} · ", ASH),
+                (f"net {net:+.2f} {view.base}", BID if net == 0 else ASK)))
+    return lines
+
+
+def run_args(argv: List[str]):
     p = argparse.ArgumentParser()
     p.add_argument("--view", choices=["strategy", "xemm", "books"], default="strategy")
     p.add_argument("--taker", default="gate_io", help="xemm view: hedge venue (Hummingbot paper mode)")
@@ -739,7 +775,7 @@ if __name__ == "__main__":
                                                   "RENDER-USDC", "GRASS-USDC", "USDE-USDC"],
                    help="books view: markets to show")
     p.add_argument("--depth", type=int, default=None)
-    a = p.parse_args()
+    a = p.parse_args(argv)
     try:
         if a.view == "books":
             asyncio.run(run_books(a.pairs, a.depth or 4))
@@ -756,3 +792,60 @@ if __name__ == "__main__":
             asyncio.run(run_strategy(cfg, a.depth or 5, a.synthetic_taker))
     except KeyboardInterrupt:
         pass
+
+
+def launcher():
+    """Start screen: logo, live venue status, and a menu. ctrl-c in a view comes back here;
+    q prints what the connector did this session."""
+    import os
+    from pathlib import Path
+
+    from flint_banner import splash
+
+    from hummingbot.connector.exchange.flint.flint_exchange import FlintExchange as _FE
+
+    console = Console()
+    markets, latency, error = None, None, ""
+    try:
+        async def probe():
+            ex = _FE(trading_pairs=[], trading_required=False)
+            await ex.refresh_markets()  # first call pays DNS and TLS setup; time the warm one
+            t0 = time.time()
+            n = len(await ex.refresh_markets())
+            return n, (time.time() - t0) * 1000
+        markets, latency = asyncio.run(probe())
+    except Exception as e:  # show the screen anyway, with the error in the status line
+        error = type(e).__name__
+    config = str(Path(__file__).resolve().parent.parent / "demo" / "conf_pmm_flint.yml")
+    synthetic = [] if os.environ.get("FLINT_REAL_FLOW_ONLY") else ["--synthetic-taker", "15"]
+    choices = {"1": ["--config", config] + synthetic, "2": ["--view", "xemm"] + synthetic, "3": ["--view", "books"]}
+    while True:
+        console.clear()
+        console.print(themed(splash(markets, latency, error, show_prompt=False)), end="")
+        console.show_cursor(True)
+        console.file.write("\x1b[2A")  # draw the prompt over the last lines of the themed screen
+        try:
+            choice = console.input(Text.assemble(("  › ", f"bold {ASK}"), ("choose 1, 2 or 3, q to quit: ", DIM)))
+        except (KeyboardInterrupt, EOFError):
+            choice = "q"
+        choice = choice.strip().lower()
+        if choice in ("q", "quit", "exit"):
+            break
+        if choice in choices:
+            console.clear()
+            run_args(choices[choice])
+    console.clear()
+    for line in session_summary():
+        console.print(line)
+    if SESSION:
+        console.print(Text.assemble(("  ", ""), (REPO_URL, f"bold {CREAM}")))
+
+
+if __name__ == "__main__":
+    import sys
+
+    logging.basicConfig(level=logging.CRITICAL)  # keep connector logs off the screen
+    if len(sys.argv) == 1:
+        launcher()
+    else:
+        run_args(sys.argv[1:])
