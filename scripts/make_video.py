@@ -41,7 +41,10 @@ FONT_BOLD = ImageFont.truetype("/System/Library/Fonts/Menlo.ttc", FONT_SIZE, ind
 CHAR_W = FONT_REGULAR.getlength("M")
 LINE_H = int(FONT_SIZE * 1.32)
 W = int(PAD_X * 2 + CHAR_W * COLS) // 2 * 2
-H = int(PAD_Y * 2 + LINE_H * ROWS) // 2 * 2
+CAPTION_H = 96
+H = (int(PAD_Y * 2 + LINE_H * ROWS) + CAPTION_H) // 2 * 2
+CAPTION_FONT = ImageFont.truetype("/System/Library/Fonts/Menlo.ttc", 30, index=1)
+CAPTION_BG = (38, 40, 50)
 REPO = "github.com/Bharath-K-Shetty/flint-hummingbot-connector"
 # Brighter than rich's default ANSI palette, which renders red/green very dark.
 THEME = TerminalTheme(BG, FG, [
@@ -61,9 +64,14 @@ class Recorder:
         self.console = Console(width=COLS, file=io.StringIO(), force_terminal=True, color_system="truecolor",
                                legacy_windows=False)
 
-    def draw(self, renderable) -> Image.Image:
+    def draw(self, renderable, caption: str = "") -> Image.Image:
         img = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(img)
+        if caption:
+            d.rectangle([0, H - CAPTION_H, W, H], fill=CAPTION_BG)
+            tw = d.textlength(caption, font=CAPTION_FONT)
+            d.text(((W - tw) / 2, H - CAPTION_H + (CAPTION_H - 36) / 2), caption, font=CAPTION_FONT,
+                   fill=(245, 245, 245))
         lines = self.console.render_lines(renderable, self.console.options.update(width=COLS), pad=False)
         for row, line in enumerate(lines[:ROWS]):
             x = PAD_X
@@ -81,8 +89,8 @@ class Recorder:
                 x += CHAR_W * seg.cell_length
         return img
 
-    def add(self, renderable, seconds: float = 0.0, frames: int = 0):
-        img = self.draw(renderable)
+    def add(self, renderable, seconds: float = 0.0, frames: int = 0, caption: str = ""):
+        img = self.draw(renderable, caption)
         count = frames or max(1, int(seconds * self.fps))
         for _ in range(count):
             img.save(self.dir / f"f{self.n:06d}.png")
@@ -158,7 +166,16 @@ def end_card(findings):
     return card("Hummingbot -> Flint connector", t)
 
 
-async def capture_view(rec: Recorder, view, seconds: float, sample_every: float):
+def caption_at(captions, fraction: float) -> str:
+    """captions: [(start_fraction, text), ...] in order."""
+    text = ""
+    for start, line in captions:
+        if fraction >= start:
+            text = line
+    return text
+
+
+async def capture_view(rec: Recorder, view, seconds: float, sample_every: float, captions=()):
     await view.prepare()
     with view.clock:
         task = asyncio.ensure_future(view.clock.run())
@@ -173,7 +190,8 @@ async def capture_view(rec: Recorder, view, seconds: float, sample_every: float)
             while time.time() - start < seconds:
                 view.step()
                 if time.time() >= next_frame:
-                    rec.add(view.render(), frames=1)
+                    rec.add(view.render(), frames=1,
+                            caption=caption_at(captions, (time.time() - start) / seconds))
                     next_frame += sample_every
                 await asyncio.sleep(0.1)
         finally:
@@ -191,26 +209,38 @@ async def main(out: Path, seconds: float):
         rec = Recorder(Path(tmp), fps)
         teaser = flint_tui.StrategyView(flint_tui.load_pmm_config("demo/conf_pmm_flint.yml"), depth=5,
                                         synthetic_taker=3)
-        await capture_view(rec, teaser, 9, sample_every=0.75)  # ~3 s of footage, 3x speed
+        await capture_view(rec, teaser, 9, sample_every=0.75,  # ~3 s of footage, 3x speed
+                           captions=[(0, "A Hummingbot strategy, quoting on Flint's live order book")])
         rec.add(card("Bring your existing Hummingbot strategy to Flint, on day one",
                      Text("A Hummingbot connector for Flint, the Solana DEX that merges private makers' "
                           "quotes into one order book."),
-                     footer=REPO), seconds=3)
-        rec.add(config_card(), seconds=5)
-        rec.add(diff_card(), seconds=5)
-        rec.add(run_card(), seconds=5)
+                     footer=REPO), seconds=3,
+                caption="Flint is a Solana DEX. This connector lets Hummingbot trade on it.")
+        rec.add(config_card(), seconds=5, caption="Start from the strategy config you already run elsewhere")
+        rec.add(diff_card(), seconds=5, caption="Change the exchange and the market. Nothing else.")
+        rec.add(run_card(), seconds=5, caption="Run it. Hummingbot's own strategy code, unchanged.")
 
         pmm = flint_tui.StrategyView(flint_tui.load_pmm_config("demo/conf_pmm_flint.yml"), depth=5,
                                      synthetic_taker=8)
         # Sample every 0.5 s of real time, play at 4 fps: 2x speed.
-        await capture_view(rec, pmm, seconds, sample_every=0.5)
+        await capture_view(rec, pmm, seconds, sample_every=0.5, captions=[
+            (0.00, "Left: Flint's live book. Your bid and ask sit one tick inside the best prices."),
+            (0.25, "The connector batches the bid and ask into one Flint transaction"),
+            (0.50, "On a fill, the connector finds the exact order from the decoded transaction"),
+            (0.75, "Yellow fills are test trades: real taker flow on Flint is still thin"),
+        ])
         pmm_fills = len(pmm.state.fills)
         pmm_matched = pmm.exchange.fill_attribution_counts["decoded"]
         pmm_bal = all(pmm.exchange.get_balance(a) == pmm.state.balances[a] for a in (pmm.base, pmm.quote))
 
-        rec.add(xemm_card(), seconds=4.5)
+        rec.add(xemm_card(), seconds=4.5,
+                caption="How most professional makers work: quote on one venue, hedge on another")
         xemm = flint_tui.XemmView("WIF-USDC", "gate_io", Decimal("500"), Decimal("0.1"), 4, 8)
-        await capture_view(rec, xemm, seconds, sample_every=0.5)
+        await capture_view(rec, xemm, seconds, sample_every=0.5, captions=[
+            (0.00, "Left: your quotes on Flint. Middle: Gate.io's live book."),
+            (0.33, "When a Flint quote fills, the strategy hedges the same size on Gate.io"),
+            (0.66, "Net position stays at zero: every Flint fill is offset"),
+        ])
 
         findings = [
             f"pure_market_making: {pmm_fills} fills, {pmm_matched} matched to their order via decoded tx",
@@ -222,7 +252,7 @@ async def main(out: Path, seconds: float):
             findings.append("the connector's streamed balances equal the account's at the end of both runs")
         else:
             findings.append("WARNING: connector balances differ from the account's (see README)")
-        rec.add(end_card(findings), seconds=7)
+        rec.add(end_card(findings), seconds=7, caption="Next: real orders on a Flint devnet maker account")
         rec.encode(out)
         # A still for the tweet image / thumbnail: the most recent XEMM frame.
         shutil.copy(Path(tmp) / f"f{rec.n - int(7 * fps) - 1:06d}.png", out.with_suffix(".png"))
